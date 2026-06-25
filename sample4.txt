@@ -1,0 +1,184 @@
+name = "Edible Valley"
+description = "Saved from sample3.txt after 2 weeks."
+week = 6
+investment_pool = 15978.973889
+
+[auto_investment]
+enabled = true
+min_expected_staffing = 0.500000
+
+[building_caps]
+service_center = 20
+
+[arable_land]
+grain = 42
+fruit = 18
+cotton = 16
+
+[deposits]
+wood = 18
+iron = 12
+coal = 12
+
+[market_prices]
+grain = 22.850985
+fruit = 7.500000
+cotton = 14.345846
+wood = 12.397847
+iron = 10.000000
+coal = 7.500000
+tools = 80.740275
+clothes = 59.770353
+furniture = 62.790466
+services = 35.741505
+
+[buildings]
+grain_farm = 8
+fruit_plantation = 3
+cotton_plantation = 2
+logging_camp = 4
+iron_mine = 2
+coal_mine = 2
+tool_workshop = 1
+textile_mill = 1
+furniture_workshop = 1
+service_center = 1
+
+[pops.peasants]
+size = 27860.000000
+cash = 0.000000
+last_income = 0.000000
+utility_index = 0.234988
+weekly_needs_satisfaction = 0.234988
+
+[pops.peasants.last_consumption]
+grain = 184.714584
+clothes = 19.241103
+furniture = 11.544661
+services = 20.523843
+
+[pops.peasants.last_consumption_spending]
+grain = 4220.910190
+clothes = 1150.047486
+furniture = 724.894667
+services = 733.553029
+
+[pops.farmers]
+size = 19300.000000
+cash = 35153.666913
+last_income = 9650.000000
+utility_index = 0.176241
+weekly_needs_satisfaction = 0.176241
+
+[pops.farmers.last_consumption]
+grain = 127.960928
+clothes = 13.329263
+furniture = 7.997558
+services = 14.217881
+
+[pops.farmers.last_consumption_spending]
+grain = 2924.033261
+clothes = 796.694776
+furniture = 502.170393
+services = 508.168465
+
+[pops.laborers]
+size = 19580.000000
+cash = 35804.376369
+last_income = 10319.000000
+utility_index = 0.176476
+weekly_needs_satisfaction = 0.176476
+
+[pops.laborers.last_consumption]
+grain = 129.990402
+clothes = 13.540667
+furniture = 8.124400
+services = 14.443378
+
+[pops.laborers.last_consumption_spending]
+grain = 2970.408731
+clothes = 809.330438
+furniture = 510.134867
+services = 516.228071
+
+[pops.machinists]
+size = 3660.000000
+cash = 15153.281906
+last_income = 3512.800000
+utility_index = 0.257112
+weekly_needs_satisfaction = 0.257112
+
+[pops.machinists.last_consumption]
+grain = 44.251409
+clothes = 4.609522
+furniture = 2.765713
+services = 4.916823
+
+[pops.machinists.last_consumption_spending]
+grain = 1011.188275
+clothes = 275.512739
+furniture = 173.660408
+services = 175.734662
+
+[pops.capitalists]
+size = 500.000000
+cash = 63725.151500
+last_income = 8471.160305
+utility_index = 4.130527
+weekly_needs_satisfaction = 1.000000
+
+[pops.capitalists.last_consumption]
+grain = 233.082677
+clothes = 24.279445
+furniture = 14.567667
+services = 25.898075
+
+[pops.capitalists.last_consumption_spending]
+grain = 5326.168778
+clothes = 1451.191024
+furniture = 914.710616
+services = 925.636192
+
+[[construction_queue]]
+building_key = "grain_farm"
+progress = 0.950000
+weeks_required = 4
+spent = 2476.301628
+
+[[construction_queue]]
+building_key = "grain_farm"
+progress = 0.950000
+weeks_required = 4
+spent = 2476.301628
+
+[[construction_queue]]
+building_key = "fruit_plantation"
+progress = 0.950000
+weeks_required = 4
+spent = 2264.005329
+
+[[construction_queue]]
+building_key = "logging_camp"
+progress = 0.950000
+weeks_required = 4
+spent = 1917.581536
+
+[[construction_queue]]
+building_key = "tool_workshop"
+progress = 0.950000
+weeks_required = 4
+spent = 4865.001363
+
+[charts]
+building_keys = [
+    "grain_farm",
+    "fruit_plantation",
+    "cotton_plantation",
+    "logging_camp",
+    "iron_mine",
+    "coal_mine",
+    "tool_workshop",
+    "textile_mill",
+    "furniture_workshop",
+    "service_center",
+]

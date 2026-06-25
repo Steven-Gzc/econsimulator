@@ -1,0 +1,72 @@
+name = "Edible Valley"
+description = "A deterministic agriculture-heavy one-state sample world."
+investment_pool = 12000
+
+[auto_investment]
+enabled = true
+min_expected_staffing = 0.5
+
+[building_caps]
+service_center = 20
+
+[arable_land]
+grain = 42
+fruit = 18
+cotton = 16
+
+[deposits]
+wood = 18
+iron = 12
+coal = 12
+
+[buildings]
+grain_farm = 8
+fruit_plantation = 3
+cotton_plantation = 2
+logging_camp = 4
+iron_mine = 2
+coal_mine = 2
+tool_workshop = 1
+textile_mill = 1
+furniture_workshop = 1
+service_center = 1
+
+[pops.peasants]
+size = 25000
+cash = 4000
+
+[pops.farmers]
+size = 5500
+cash = 3500
+
+[pops.laborers]
+size = 4000
+cash = 2500
+
+[pops.machinists]
+size = 700
+cash = 1700
+
+[pops.capitalists]
+size = 250
+cash = 12000
+
+[opening_construction]
+grain_farm = 2
+fruit_plantation = 1
+logging_camp = 1
+tool_workshop = 1
+
+[charts]
+building_keys = [
+    "grain_farm",
+    "fruit_plantation",
+    "cotton_plantation",
+    "logging_camp",
+    "iron_mine",
+    "coal_mine",
+    "tool_workshop",
+    "textile_mill",
+    "furniture_workshop",
+    "service_center",
+]

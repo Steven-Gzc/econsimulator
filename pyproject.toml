@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "econsimulator"
+version = "0.1.0"
+description = "A tiny closed-market political economy simulator inspired by core grand-strategy economy loops."
+readme = "README.md"
+requires-python = ">=3.14"
+authors = [{ name = "Steven" }]
+license = "MIT"
+dependencies = [
+    "matplotlib>=3.10",
+]
+
+[project.scripts]
+econsim = "econsimulator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
