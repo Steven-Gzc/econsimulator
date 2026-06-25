@@ -1,6 +1,7 @@
 # EconSimulator
 
-EconSimulator is a tiny simulation of a closed economy with no public sector, inspired by Victoria 3:
+EconSimulator is a tiny simulation of a closed economy with no public sector,
+inspired by [Victoria 3](https://www.paradoxinteractive.com/games/victoria-3/about):
 
 ```text
 pops need goods -> buildings produce goods -> local prices move ->
