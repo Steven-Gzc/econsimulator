@@ -182,7 +182,7 @@ service_center = 20
 ```
 
 That config is parsed by
-[`_load_auto_investment()`](../../src/econsimulator/world_config.py#L150).
+[`_load_auto_investment()`](../../src/econsimulator/simulator.py).
 
 ## Auto-Investment Strategy
 

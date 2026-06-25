@@ -1,10 +1,8 @@
 # World and Sample Config
 
 World state is defined in [`world.py`](../../src/econsimulator/world.py).
-Editable sample worlds are loaded by
-[`world_config.py`](../../src/econsimulator/world_config.py).
-Saved worlds are written by
-[`world_save.py`](../../src/econsimulator/world_save.py).
+Editable sample worlds are loaded and saved by the runtime in
+[`simulator.py`](../../src/econsimulator/simulator.py).
 
 ## Laws
 
@@ -112,19 +110,19 @@ machinists = 1,200 cash 2,000
 capitalists = 300 cash 10,000
 ```
 
-## Sample Config Loader
+## Simulator World File Loader
 
-[`load_sample_world()`](../../src/econsimulator/world_config.py#L27)
-loads a TOML-formatted text file and returns
-[`LoadedSampleWorld`](../../src/econsimulator/world_config.py#L17).
+[`Simulator.from_world_file()`](../../src/econsimulator/simulator.py)
+loads a TOML-formatted text file and returns a ready
+[`Simulator`](../../src/econsimulator/simulator.py).
 
-Loaded fields:
+Runtime metadata fields:
 
 ```text
-world
-source_path
-chart_building_keys
-description
+simulator.world
+simulator.source_path
+simulator.chart_building_keys
+simulator.description
 ```
 
 The loader creates:
@@ -138,15 +136,19 @@ opening construction queue and saved construction queue
 chart building list
 ```
 
+An existing runtime can be replaced in place with
+[`Simulator.load_world()`](../../src/econsimulator/simulator.py), which resets
+`last_stats` and swaps in the loaded `WorldState`.
+
 ## Config Validation Strategy
 
-[`_required_str()`](../../src/econsimulator/world_config.py#L68):
+[`_required_str()`](../../src/econsimulator/simulator.py):
 
 ```text
 value must be a non-empty string
 ```
 
-[`_int_table()`](../../src/econsimulator/world_config.py#L75):
+[`_int_table()`](../../src/econsimulator/simulator.py):
 
 ```text
 section must be a table
@@ -155,13 +157,13 @@ values must be integers
 values must be >= 0
 ```
 
-[`_deposit_table()`](../../src/econsimulator/world_config.py#L90):
+[`_deposit_table()`](../../src/econsimulator/simulator.py):
 
 ```text
 deposit keys must be valid Good values
 ```
 
-[`_load_pops()`](../../src/econsimulator/world_config.py#L100):
+[`_load_pops()`](../../src/econsimulator/simulator.py):
 
 ```text
 profession keys must be valid Profession values
@@ -170,14 +172,14 @@ optional pop memory fields must be non-negative numbers
 last_consumption and last_consumption_spending keys must be valid goods
 ```
 
-[`_load_market_prices()`](../../src/econsimulator/world_config.py#L188):
+[`_load_market_prices()`](../../src/econsimulator/simulator.py):
 
 ```text
 market_prices keys must be valid Good values
 values must be non-negative numbers
 ```
 
-[`_load_construction_queue()`](../../src/econsimulator/world_config.py#L192):
+[`_load_construction_queue()`](../../src/econsimulator/simulator.py):
 
 ```text
 construction_queue must be an array of tables
@@ -186,14 +188,14 @@ weeks_required must be positive
 progress and spent default to 0
 ```
 
-[`_load_chart_building_keys()`](../../src/econsimulator/world_config.py#L138):
+[`_load_chart_building_keys()`](../../src/econsimulator/simulator.py):
 
 ```text
 charts.building_keys must be a list of valid building keys
 default = list(BUILDING_TYPES)
 ```
 
-[`_load_auto_investment()`](../../src/econsimulator/world_config.py#L158):
+[`_load_auto_investment()`](../../src/econsimulator/simulator.py):
 
 ```text
 enabled default = true
@@ -268,10 +270,10 @@ building_keys = ["grain_farm"]
 
 ## Saved World Strategy
 
-[`save_sample_world()`](../../src/econsimulator/world_save.py#L12) serializes a
+[`Simulator.save_world()`](../../src/econsimulator/simulator.py) serializes a
 running [`WorldState`](../../src/econsimulator/world.py#L112) back into the
 same editable text format accepted by
-[`load_sample_world()`](../../src/econsimulator/world_config.py#L27).
+[`Simulator.from_world_file()`](../../src/econsimulator/simulator.py).
 
 The save format includes:
 

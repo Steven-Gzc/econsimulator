@@ -19,8 +19,6 @@ from econsimulator.history import SimulationHistory  # noqa: E402
 from econsimulator.history_export import write_history_exports  # noqa: E402
 from econsimulator.matplotlib_charts import write_sample_charts  # noqa: E402
 from econsimulator.simulator import Simulator  # noqa: E402
-from econsimulator.world_config import load_sample_world  # noqa: E402
-from econsimulator.world_save import save_sample_world  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,20 +31,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--save-world", type=Path, help="save final economy to a TXT world file")
     args = parser.parse_args(argv)
 
-    loaded = load_sample_world(args.world_file)
-    output_dir = args.output_dir or ROOT / "outputs" / loaded.source_path.stem
-    simulator = Simulator(loaded.world)
+    simulator = Simulator.from_world_file(args.world_file)
+    source_path = simulator.source_path or args.world_file.resolve()
+    output_dir = args.output_dir or ROOT / "outputs" / source_path.stem
     history = run_history(simulator, args.weeks)
-    csv_paths = write_outputs(history, output_dir, loaded.chart_building_keys)
+    csv_paths = write_outputs(history, output_dir, simulator.chart_building_keys)
     saved_world_path = None
     if args.save_world:
-        saved_world_path = save_sample_world(
-            simulator.world,
+        saved_world_path = simulator.save_world(
             args.save_world,
-            description=f"Saved from {loaded.source_path.name} after {args.weeks} weeks.",
-            chart_building_keys=loaded.chart_building_keys,
+            description=f"Saved from {source_path.name} after {args.weeks} weeks.",
         )
-    print_run_summary(loaded.source_path, simulator, args.weeks, output_dir, csv_paths, saved_world_path)
+    print_run_summary(source_path, simulator, args.weeks, output_dir, csv_paths, saved_world_path)
     return 0
 
 

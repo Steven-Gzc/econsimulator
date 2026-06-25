@@ -11,8 +11,6 @@ from econsimulator.history_export import write_history_exports
 from econsimulator.pops import PopGroup, Profession
 from econsimulator.simulator import Simulator
 from econsimulator.world import WorldGenerator
-from econsimulator.world_config import load_sample_world
-from econsimulator.world_save import save_sample_world
 
 
 class SimulationTests(TestCase):
@@ -51,14 +49,14 @@ class SimulationTests(TestCase):
 
     def test_sample1_world_file_can_run(self) -> None:
         sample_path = Path(__file__).resolve().parents[1] / "sample1.txt"
-        loaded = load_sample_world(sample_path)
-        simulator = Simulator(loaded.world)
+        simulator = Simulator.from_world_file(sample_path)
 
         simulator.step(256)
 
         self.assertEqual(simulator.world.state.name, "Edible Valley")
         self.assertGreaterEqual(len(simulator.world.construction_queue), 0)
-        self.assertIn("grain_farm", loaded.chart_building_keys)
+        self.assertEqual(simulator.source_path, sample_path.resolve())
+        self.assertIn("grain_farm", simulator.chart_building_keys)
         self.assertLessEqual(simulator.world.state.building_levels("service_center"), 20)
         self.assertGreater(simulator.world.week, 0)
         self.assertGreater(simulator.last_stats.gdp, 0)
@@ -99,12 +97,23 @@ class SimulationTests(TestCase):
 
         with TemporaryDirectory() as directory:
             path = Path(directory) / "saved.txt"
-            save_sample_world(simulator.world, path, chart_building_keys=["grain_farm"])
-            loaded = load_sample_world(path)
+            simulator.save_world(path, chart_building_keys=["grain_farm"])
+            loaded_simulator = Simulator.from_world_file(path)
 
             saved_pop = simulator.world.pops.get(Profession.LABORERS)
-            loaded_pop = loaded.world.pops.get(Profession.LABORERS)
-            self.assertEqual(loaded.world.week, simulator.world.week)
+            loaded_pop = loaded_simulator.world.pops.get(Profession.LABORERS)
+            self.assertEqual(loaded_simulator.world.week, simulator.world.week)
+            self.assertEqual(loaded_simulator.chart_building_keys, ["grain_farm"])
             self.assertAlmostEqual(loaded_pop.utility_index, saved_pop.utility_index, places=6)
             self.assertAlmostEqual(loaded_pop.last_income, saved_pop.last_income, places=6)
             self.assertIn(Good.GRAIN, loaded_pop.last_consumption)
+
+    def test_simulator_can_load_world_into_existing_runtime(self) -> None:
+        sample_path = Path(__file__).resolve().parents[1] / "sample1.txt"
+        simulator = Simulator(WorldGenerator.default(seed=6))
+
+        simulator.load_world(sample_path)
+
+        self.assertEqual(simulator.world.state.name, "Edible Valley")
+        self.assertEqual(simulator.source_path, sample_path.resolve())
+        self.assertEqual(simulator.last_stats.gdp, 0.0)
