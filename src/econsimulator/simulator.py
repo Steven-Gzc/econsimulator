@@ -296,6 +296,7 @@ def _load_world_file(path: Path) -> _LoadedWorldFile:
         auto_investment_policy=auto_investment_policy,
     )
     _load_market_prices(world, data.get("market_prices", {}))
+    _load_building_states(world, data.get("building_state", {}))
 
     for building_key, levels in _int_table(data.get("opening_construction", {}), "opening_construction").items():
         _validate_building_key(building_key)
@@ -353,6 +354,19 @@ def _save_world_file(
         level = world.state.building_levels(key)
         if level:
             lines.append(f"{key} = {level}")
+
+    for building in sorted(world.state.buildings, key=lambda item: item.key):
+        lines.extend(
+            [
+                "",
+                f"[building_state.{building.key}]",
+                f"target_operating_levels = {_num(building.target_operating_levels or 0.0)}",
+                f"operating_levels = {_num(building.operating_levels)}",
+                f"underused_weeks = {building.underused_weeks}",
+                f"unprofitable_weeks = {building.unprofitable_weeks}",
+                f"cash_reserve = {_num(building.cash_reserve)}",
+            ]
+        )
 
     for profession in Profession:
         pop = world.pops.groups.get(profession)
@@ -531,6 +545,61 @@ def _load_market_prices(world: WorldState, raw: object) -> None:
         world.market[good].price = price
 
 
+def _load_building_states(world: WorldState, raw: object) -> None:
+    if not raw:
+        return
+    if not isinstance(raw, dict):
+        raise ValueError("[building_state] must contain building tables")
+
+    for building_key, state_data in raw.items():
+        _validate_building_key(building_key)
+        if not isinstance(state_data, dict):
+            raise ValueError(f"[building_state.{building_key}] must be a table")
+
+        building = world.state.find_building(building_key)
+        if building is None:
+            continue
+
+        building.target_operating_levels = _optional_number(
+            state_data,
+            "target_operating_levels",
+            f"building_state.{building_key}",
+            default=float(building.level),
+        )
+        building.operating_levels = _optional_number(
+            state_data,
+            "operating_levels",
+            f"building_state.{building_key}",
+            default=0.0,
+        )
+        building.underused_weeks = _optional_non_negative_int(
+            state_data,
+            "underused_weeks",
+            f"building_state.{building_key}",
+            default=0,
+        )
+        building.unprofitable_weeks = _optional_non_negative_int(
+            state_data,
+            "unprofitable_weeks",
+            f"building_state.{building_key}",
+            default=0,
+        )
+        building.cash_reserve = _optional_number(
+            state_data,
+            "cash_reserve",
+            f"building_state.{building_key}",
+            default=building.cash_reserve,
+        )
+        building.target_operating_levels = max(
+            0.0,
+            min(float(building.level), building.target_operating_levels),
+        )
+        building.operating_levels = max(
+            0.0,
+            min(float(building.level), building.operating_levels),
+        )
+
+
 def _load_construction_queue(raw: object) -> list[ConstructionProject]:
     if not raw:
         return []
@@ -589,6 +658,20 @@ def _optional_number(
     if not isinstance(value, int | float):
         raise ValueError(f"[{table_name}] {key} must be a number")
     return float(value)
+
+
+def _optional_non_negative_int(
+    data: dict[str, Any],
+    key: str,
+    table_name: str,
+    default: int,
+) -> int:
+    value = data.get(key, default)
+    if not isinstance(value, int):
+        raise ValueError(f"[{table_name}] {key} must be an integer")
+    if value < 0:
+        raise ValueError(f"[{table_name}] {key} must be non-negative")
+    return value
 
 
 def _validate_building_key(building_key: str) -> None:

@@ -9,6 +9,18 @@ from econsimulator.market import LocalMarket
 from econsimulator.pops import BASE_WEEKLY_WAGE, PROFESSION_WAGE_WEIGHTS, PopCollection, Profession
 
 
+EXPANSION_LEVEL_STEP = 0.1
+CONTRACTION_LEVEL_STEP = 0.2
+SELL_THROUGH_EXPANSION_THRESHOLD = 0.95
+LEVEL_CLOSURE_UNDERUSE_MARGIN = 1.5
+LEVEL_CLOSURE_GRACE_WEEKS = 16
+MINIMUM_BUILDING_LEVEL = 1
+
+
+def _clamp(value: float, lower: float, upper: float) -> float:
+    return max(lower, min(upper, value))
+
+
 @dataclass(frozen=True)
 class ProductionMethod:
     """A fixed recipe for one building type."""
@@ -47,12 +59,27 @@ class Building:
     owner_profession: Profession = Profession.CAPITALISTS
     employees: dict[Profession, float] = field(default_factory=dict)
     cash_reserve: float = 500.0
+    target_operating_levels: float | None = None
+    operating_levels: float = 0.0
+    underused_weeks: int = 0
+    unprofitable_weeks: int = 0
     last_revenue: float = 0.0
     last_input_cost: float = 0.0
     last_wage_bill: float = 0.0
     last_profit: float = 0.0
     last_dividends: float = 0.0
     last_throughput: float = 0.0
+    last_input_fulfillment: float = 1.0
+    last_sell_through: float = 1.0
+    last_sales_quantity: dict[Good, float] = field(default_factory=dict)
+    last_unsold_quantity: dict[Good, float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.target_operating_levels is None:
+            self.target_operating_levels = float(self.level)
+        else:
+            self.target_operating_levels = self._clamped_target(self.target_operating_levels)
+        self.operating_levels = self._clamped_target(self.operating_levels)
 
     @property
     def key(self) -> str:
@@ -68,21 +95,21 @@ class Building:
 
     @property
     def required_workforce(self) -> dict[Profession, float]:
-        """Workforce needed at the current level."""
+        """Workforce needed for the current target operating levels."""
 
         return {
-            profession: amount * self.level
+            profession: amount * self._target_levels
             for profession, amount in self.building_type.method.workforce.items()
         }
 
     @property
     def staffing_ratio(self) -> float:
-        """Fraction of required jobs that are currently filled."""
+        """Fraction of target operating levels that are currently staffed."""
 
-        required = sum(self.required_workforce.values())
-        if required <= 0.0:
+        target = self._target_levels
+        if target <= 0.0:
             return 1.0
-        return min(1.0, sum(self.employees.values()) / required)
+        return min(1.0, self.operating_levels / target)
 
     @property
     def productivity(self) -> float:
@@ -95,12 +122,17 @@ class Building:
         """Clear weekly accounting."""
 
         self.employees.clear()
+        self.operating_levels = 0.0
         self.last_revenue = 0.0
         self.last_input_cost = 0.0
         self.last_wage_bill = 0.0
         self.last_profit = 0.0
         self.last_dividends = 0.0
         self.last_throughput = 0.0
+        self.last_input_fulfillment = 1.0
+        self.last_sell_through = 1.0
+        self.last_sales_quantity.clear()
+        self.last_unsold_quantity.clear()
 
     def staff(self, pops: PopCollection) -> None:
         """Fill jobs from available workers."""
@@ -110,34 +142,43 @@ class Building:
             hired = pops.recruit(profession, requested)
             if hired > 0.0:
                 self.employees[profession] = hired
+        self.operating_levels = self._staffed_operating_levels()
 
     def add_orders(self, market: LocalMarket) -> None:
-        """Place full-week buy and sell orders at current staffing."""
+        """Place full-week buy and sell orders at current operating levels."""
 
-        labor_fill = self.staffing_ratio
         method = self.building_type.method
         for good, quantity in method.inputs.items():
-            market.add_demand(good, quantity * self.level * labor_fill)
+            market.add_demand(good, quantity * self.operating_levels)
         for good, quantity in method.outputs.items():
-            market.add_supply(good, quantity * self.level * labor_fill)
+            market.add_supply(good, quantity * self.operating_levels)
 
     def execute_week(self, market: LocalMarket, pops: PopCollection) -> None:
         """Produce goods, pay wages, and distribute ownership income."""
 
         method = self.building_type.method
-        labor_fill = self.staffing_ratio
         input_fill = self._input_fulfillment(market)
-        throughput = labor_fill * input_fill
-        self.last_throughput = throughput
+        production_levels = self.operating_levels * input_fill
+        self.last_input_fulfillment = input_fill
+        self.last_throughput = production_levels / max(float(self.level), 1.0)
 
         self.last_input_cost = sum(
-            quantity * self.level * labor_fill * market[good].buyer_fulfillment * market[good].price
+            quantity * self.operating_levels * market[good].buyer_fulfillment * market[good].price
             for good, quantity in method.inputs.items()
         )
+        self.last_sales_quantity = {}
+        self.last_unsold_quantity = {}
+        for good, quantity in method.outputs.items():
+            produced_quantity = quantity * production_levels
+            sold_quantity = produced_quantity * market[good].seller_fulfillment
+            self.last_sales_quantity[good] = sold_quantity
+            self.last_unsold_quantity[good] = max(0.0, produced_quantity - sold_quantity)
+
         self.last_revenue = sum(
-            quantity * self.level * throughput * market[good].seller_fulfillment * market[good].price
-            for good, quantity in method.outputs.items()
+            quantity * market[good].price
+            for good, quantity in self.last_sales_quantity.items()
         )
+        self.last_sell_through = self._sell_through()
         self.last_wage_bill = self._pay_wages(pops)
         self.last_profit = self.last_revenue - self.last_input_cost - self.last_wage_bill
 
@@ -147,6 +188,8 @@ class Building:
             self.cash_reserve += self.last_profit - self.last_dividends
         else:
             self.cash_reserve += self.last_profit
+        self._update_operating_strategy()
+        self._close_underused_level_if_needed()
 
     def _input_fulfillment(self, market: LocalMarket) -> float:
         """Shared shortage factor across all input goods."""
@@ -169,6 +212,66 @@ class Building:
             pops.get(profession).receive_wages(amount)
             wage_bill += amount
         return wage_bill
+
+    @property
+    def _target_levels(self) -> float:
+        return self._clamped_target(self.target_operating_levels or 0.0)
+
+    def _clamped_target(self, value: float) -> float:
+        return _clamp(value, 0.0, float(max(0, self.level)))
+
+    def _staffed_operating_levels(self) -> float:
+        method = self.building_type.method
+        target = self._target_levels
+        if target <= 0.0:
+            return 0.0
+        if not method.workforce:
+            return target
+
+        profession_limits = [
+            self.employees.get(profession, 0.0) / amount
+            for profession, amount in method.workforce.items()
+            if amount > 0.0
+        ]
+        if not profession_limits:
+            return target
+        return self._clamped_target(min(target, *profession_limits))
+
+    def _sell_through(self) -> float:
+        produced = sum(self.last_sales_quantity.values()) + sum(self.last_unsold_quantity.values())
+        if produced <= 0.0:
+            return 1.0
+        return min(1.0, sum(self.last_sales_quantity.values()) / produced)
+
+    def _update_operating_strategy(self) -> None:
+        has_unsold_output = self.last_sell_through < SELL_THROUGH_EXPANSION_THRESHOLD
+        if self.last_profit < 0.0 or has_unsold_output:
+            self.unprofitable_weeks += 1
+            next_target = self._target_levels - CONTRACTION_LEVEL_STEP
+        elif self.last_profit > 0.0 and self.last_input_fulfillment >= SELL_THROUGH_EXPANSION_THRESHOLD:
+            self.unprofitable_weeks = 0
+            next_target = self._target_levels + EXPANSION_LEVEL_STEP
+        else:
+            self.unprofitable_weeks = 0
+            next_target = self._target_levels
+
+        self.target_operating_levels = self._clamped_target(next_target)
+
+    def _close_underused_level_if_needed(self) -> None:
+        if self.operating_levels <= self.level - LEVEL_CLOSURE_UNDERUSE_MARGIN:
+            self.underused_weeks += 1
+        else:
+            self.underused_weeks = 0
+
+        if self.underused_weeks < LEVEL_CLOSURE_GRACE_WEEKS:
+            return
+        if self.level <= MINIMUM_BUILDING_LEVEL:
+            return
+
+        self.level -= 1
+        self.target_operating_levels = self._clamped_target(self._target_levels)
+        self.operating_levels = self._clamped_target(self.operating_levels)
+        self.underused_weeks = 0
 
 
 BUILDING_TYPES: dict[str, BuildingType] = {

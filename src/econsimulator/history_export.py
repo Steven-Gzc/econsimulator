@@ -33,7 +33,7 @@ def write_history_exports(history: SimulationHistory, output_dir: Path) -> list[
 
 def _write_summary(history: SimulationHistory, path: Path) -> None:
     with path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
+        writer = csv.writer(file, lineterminator="\n")
         writer.writerow(
             [
                 "week",
@@ -69,7 +69,7 @@ def _write_summary(history: SimulationHistory, path: Path) -> None:
 
 def _write_goods(history: SimulationHistory, path: Path) -> None:
     with path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
+        writer = csv.writer(file, lineterminator="\n")
         writer.writerow(
             [
                 "week",
@@ -78,6 +78,10 @@ def _write_goods(history: SimulationHistory, path: Path) -> None:
                 "demand",
                 "price",
                 "price_multiplier",
+                "traded_quantity",
+                "traded_value",
+                "supply_value",
+                "demand_value",
                 "buyer_fulfillment",
                 "seller_fulfillment",
             ]
@@ -92,6 +96,10 @@ def _write_goods(history: SimulationHistory, path: Path) -> None:
                         _fmt(snapshot.demand),
                         _fmt(snapshot.price),
                         _fmt(snapshot.price_multiplier),
+                        _fmt(snapshot.traded_quantity),
+                        _fmt(snapshot.traded_value),
+                        _fmt(snapshot.supply_value),
+                        _fmt(snapshot.demand_value),
                         _fmt(snapshot.buyer_fulfillment),
                         _fmt(snapshot.seller_fulfillment),
                     ]
@@ -100,14 +108,20 @@ def _write_goods(history: SimulationHistory, path: Path) -> None:
 
 def _write_buildings(history: SimulationHistory, path: Path) -> None:
     with path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
+        writer = csv.writer(file, lineterminator="\n")
         writer.writerow(
             [
                 "week",
                 "building",
                 "level",
+                "target_operating_levels",
+                "operating_levels",
                 "staffing_ratio",
                 "throughput",
+                "underused_weeks",
+                "unprofitable_weeks",
+                "input_fulfillment",
+                "sell_through",
                 "employees",
                 "revenue",
                 "input_cost",
@@ -124,8 +138,14 @@ def _write_buildings(history: SimulationHistory, path: Path) -> None:
                         point.week,
                         snapshot.building,
                         snapshot.level,
+                        _fmt(snapshot.target_operating_levels),
+                        _fmt(snapshot.operating_levels),
                         _fmt(snapshot.staffing_ratio),
                         _fmt(snapshot.throughput),
+                        snapshot.underused_weeks,
+                        snapshot.unprofitable_weeks,
+                        _fmt(snapshot.input_fulfillment),
+                        _fmt(snapshot.sell_through),
                         _fmt(snapshot.employees),
                         _fmt(snapshot.revenue),
                         _fmt(snapshot.input_cost),
@@ -140,7 +160,7 @@ def _write_buildings(history: SimulationHistory, path: Path) -> None:
 def _write_pops(history: SimulationHistory, path: Path) -> None:
     goods = [good.value for good in goods_in_display_order()]
     with path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
+        writer = csv.writer(file, lineterminator="\n")
         writer.writerow(
             [
                 "week",

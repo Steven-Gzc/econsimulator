@@ -62,8 +62,12 @@ system.
 
 ## No Bankruptcy
 
-Buildings can accumulate negative [`cash_reserve`](../../src/econsimulator/buildings.py#L49).
-There is no closure, ownership transfer, debt, or bankruptcy rule.
+Buildings can accumulate negative
+[`cash_reserve`](../../src/econsimulator/buildings.py). The production strategy
+can shrink [`target_operating_levels`](../../src/econsimulator/buildings.py)
+and abandon one built level after prolonged underuse, but there is still no
+creditor system, ownership transfer, debt service, liquidation, or bankruptcy
+court rule.
 
 ## Simplified Ownership
 

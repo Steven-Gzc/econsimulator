@@ -73,12 +73,14 @@ def market_report(world: WorldState) -> str:
                 f"{state.price_multiplier:.2f}x",
                 qty(state.supply),
                 qty(state.demand),
+                qty(state.traded_quantity),
+                money(state.traded_value),
                 f"{state.buyer_fulfillment:.0%}",
                 f"{state.seller_fulfillment:.0%}",
             ]
         )
     return table(
-        ["good", "price", "base", "supply", "demand", "buyers", "sellers"],
+        ["good", "price", "base", "supply", "demand", "traded", "value", "buyers", "sellers"],
         rows,
     )
 
@@ -92,8 +94,11 @@ def buildings_report(world: WorldState) -> str:
             [
                 building.key,
                 str(building.level),
+                f"{building.operating_levels:.1f}",
+                f"{(building.target_operating_levels or 0.0):.1f}",
                 f"{building.staffing_ratio:.0%}",
                 f"{building.last_throughput:.0%}",
+                f"{building.last_sell_through:.0%}",
                 money(building.last_revenue),
                 money(building.last_wage_bill),
                 money(building.last_profit),
@@ -101,7 +106,7 @@ def buildings_report(world: WorldState) -> str:
             ]
         )
     return table(
-        ["building", "lvl", "staff", "run", "revenue", "wages", "profit", "reserve"],
+        ["building", "lvl", "op", "target", "staff", "run", "sold", "revenue", "wages", "profit", "reserve"],
         rows,
     )
 

@@ -43,8 +43,15 @@ gradually along the utility surface instead of following a fixed needs table.
 See the detailed formulas in
 [Pops, Labor, Demand, Utility, and SoL](docs/wiki/pops-labor-needs-sol.md).
 
-## Future Improvement: Free Market, Production Strategy, Supply Chain
+## Market and Production Strategy
 
+Prices are runtime state. Scripted worlds can preset them through
+`[market_prices]`, and each week the local market moves prices gradually upward
+when demand exceeds supply and downward when supply exceeds demand. Buildings
+now separate built `level` from `target_operating_levels` and actual
+`operating_levels`: profitable buildings expand toward built capacity, while
+unprofitable or unsold-output buildings shrink operating targets and can
+eventually abandon persistently underused built levels.
 
 ## Goods Supply Chain
 
@@ -105,22 +112,25 @@ This run starts from `sample4.txt`, advances 512 weeks, and writes outputs to
 python examples/run_sample_world.py sample4.txt --weeks 512 --output-dir outputs/sample4_512
 ```
 
-At the final recorded week, `518`, average SoL is `8.81`, weekly GDP is
-`90,289`, and the construction queue is empty. The building levels have largely
-settled around the fixed land, labor, and recipe constraints.
+At the final recorded week, `518`, average SoL is `1.03`, weekly GDP is
+`46,568`, and the construction queue has `1` project. Under the adaptive
+production strategy, several unprofitable industries have reduced their
+operating targets while grain farms and services carry most fulfilled output.
 
 ![Average SoL vs time for sample4_512](outputs/sample4_512/average_sol_vs_time.png)
 
 ![Building levels vs time for sample4_512](outputs/sample4_512/building_levels_vs_time.png)
+
+![Goods traded value vs time for sample4_512](outputs/sample4_512/goods_traded_value_vs_time.png)
 
 ## Project Layout
 
 ```text
 src/econsimulator/
   goods.py       Goods and base prices
-  market.py      Closed local market and price resolution
+  market.py      Closed local market and runtime price movement
   pops.py        Professions, labor mobility, needs, wages, dividends
-  buildings.py   Building types, fixed production methods, accounting
+  buildings.py   Building types, production methods, operating strategy
   world.py       World generator, laws, resources, construction queue
   simulator.py   Weekly runtime plus TXT world load/save
   reports.py     CLI report formatting
@@ -243,6 +253,10 @@ gdp_vs_time.svg
 gdp_vs_time.png
 building_levels_vs_time.svg
 building_levels_vs_time.png
+goods_traded_quantity_vs_time.svg
+goods_traded_quantity_vs_time.png
+goods_traded_value_vs_time.svg
+goods_traded_value_vs_time.png
 history_summary.csv
 history_goods.csv
 history_buildings.csv

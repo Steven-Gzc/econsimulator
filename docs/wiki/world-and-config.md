@@ -179,6 +179,16 @@ market_prices keys must be valid Good values
 values must be non-negative numbers
 ```
 
+[`_load_building_states()`](../../src/econsimulator/simulator.py):
+
+```text
+building_state keys must be valid building keys
+target_operating_levels and operating_levels default from current building state
+underused_weeks and unprofitable_weeks must be non-negative integers
+cash_reserve defaults to the building's current cash reserve
+target_operating_levels and operating_levels are clamped to built level
+```
+
 [`_load_construction_queue()`](../../src/econsimulator/simulator.py):
 
 ```text
@@ -236,6 +246,13 @@ grain = 18.0
 [buildings]
 grain_farm = 8
 
+[building_state.grain_farm]
+target_operating_levels = 7.5
+operating_levels = 7.0
+underused_weeks = 0
+unprofitable_weeks = 0
+cash_reserve = 1200
+
 [pops.peasants]
 size = 25000
 cash = 4000
@@ -279,6 +296,8 @@ The save format includes:
 
 - `week`, `investment_pool`, auto-investment settings, and building caps
 - arable land, deposits, current market prices, and current building levels
+- building `target_operating_levels`, `operating_levels`, `underused_weeks`,
+  `unprofitable_weeks`, and `cash_reserve`
 - pop size, cash, `last_income`, `utility_index`, `weekly_needs_satisfaction`,
   `last_consumption`, and `last_consumption_spending`
 - any partially completed `[[construction_queue]]` projects

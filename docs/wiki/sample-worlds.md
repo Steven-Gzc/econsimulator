@@ -168,10 +168,11 @@ Chart building keys are listed in `[charts].building_keys`.
 
 ## Sample1 Behavior Notes
 
-In a 256-week run, `service_center` no longer expands forever. The
-`min_expected_staffing = 0.5` rule prevents auto-investment from queuing
-another service level once free labor becomes too scarce, even though the
-configured `service_center = 20` cap is higher.
+In a long run, `service_center` no longer expands forever. Auto-investment is
+still capped by `min_expected_staffing = 0.5` and `service_center = 20`, while
+the building runtime can also reduce `target_operating_levels` when services
+are unsold or unprofitable. If a built level remains underused long enough, the
+closure strategy can abandon one level.
 
 ## Sample2 Setup
 
@@ -184,8 +185,10 @@ python examples/run_sample_world.py sample1.txt --weeks 4 --save-world sample2.t
 
 It keeps the same one-state economy shape but starts with non-empty pop
 consumption memory, current market prices, accumulated cash changes, and any
-partially completed construction queue. This makes it useful for testing
-adaptive consumption behavior without beginning from an empty memory state.
+partially completed construction queue. Saved worlds also preserve building
+operating targets, underuse counters, unprofitable counters, and cash reserves.
+This makes `sample2.txt` useful for testing adaptive consumption and production
+behavior without beginning from an empty memory state.
 
 ## Sample3 Setup
 

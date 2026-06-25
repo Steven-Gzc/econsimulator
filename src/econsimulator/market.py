@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from econsimulator.goods import BASE_PRICES, Good, goods_in_display_order
 
 
-MIN_PRICE_MULTIPLIER = 0.25
-MAX_PRICE_MULTIPLIER = 5.0
-PRICE_ELASTICITY = 0.65
+MIN_PRICE_MULTIPLIER = 0.10
+MAX_PRICE_MULTIPLIER = 10.0
+PRICE_ADJUSTMENT_RATE = 0.08
 
 
 def clamp(value: float, lower: float, upper: float) -> float:
@@ -35,9 +35,33 @@ class GoodMarketState:
 
     @property
     def price_multiplier(self) -> float:
-        """Current price divided by base price."""
+        """Current price divided by the default starting price."""
 
         return self.price / self.base_price
+
+    @property
+    def traded_quantity(self) -> float:
+        """Quantity that actually trades after fulfillment."""
+
+        return min(self.supply, self.demand)
+
+    @property
+    def traded_value(self) -> float:
+        """Market value of fulfilled trade this week."""
+
+        return self.traded_quantity * self.price
+
+    @property
+    def supply_value(self) -> float:
+        """Market value of supplied goods at the current price."""
+
+        return self.supply * self.price
+
+    @property
+    def demand_value(self) -> float:
+        """Market value of demanded goods at the current price."""
+
+        return self.demand * self.price
 
     def reset_orders(self) -> None:
         """Clear weekly buy and sell orders while keeping the last price."""
@@ -58,31 +82,43 @@ class GoodMarketState:
         self.demand += max(0.0, quantity)
 
     def resolve(self) -> None:
-        """Resolve price and fulfillment from weekly supply and demand."""
+        """Resolve fulfillment and move price gradually from weekly imbalance."""
 
         if self.supply <= 0.0 and self.demand <= 0.0:
-            multiplier = 1.0
             self.buyer_fulfillment = 1.0
             self.seller_fulfillment = 1.0
         elif self.supply <= 0.0:
-            multiplier = MAX_PRICE_MULTIPLIER
             self.buyer_fulfillment = 0.0
             self.seller_fulfillment = 1.0
+            self._move_price(upward=True, imbalance=1.0)
         elif self.demand <= 0.0:
-            multiplier = MIN_PRICE_MULTIPLIER
             self.buyer_fulfillment = 1.0
             self.seller_fulfillment = 0.0
+            self._move_price(upward=False, imbalance=1.0)
         else:
-            ratio = self.demand / self.supply
-            multiplier = clamp(
-                ratio**PRICE_ELASTICITY,
-                MIN_PRICE_MULTIPLIER,
-                MAX_PRICE_MULTIPLIER,
-            )
             self.buyer_fulfillment = min(1.0, self.supply / self.demand)
             self.seller_fulfillment = min(1.0, self.demand / self.supply)
+            if self.demand > self.supply:
+                imbalance = (self.demand - self.supply) / self.demand
+                self._move_price(upward=True, imbalance=imbalance)
+            elif self.supply > self.demand:
+                imbalance = (self.supply - self.demand) / self.supply
+                self._move_price(upward=False, imbalance=imbalance)
 
-        self.price = self.base_price * multiplier
+    def _move_price(self, upward: bool, imbalance: float) -> None:
+        """Adjust the runtime price within broad default-price bounds."""
+
+        bounded_imbalance = clamp(imbalance, 0.0, 1.0)
+        adjustment = PRICE_ADJUSTMENT_RATE * bounded_imbalance
+        if upward:
+            self.price *= 1.0 + adjustment
+        else:
+            self.price *= max(0.0, 1.0 - adjustment)
+        self.price = clamp(
+            self.price,
+            self.base_price * MIN_PRICE_MULTIPLIER,
+            self.base_price * MAX_PRICE_MULTIPLIER,
+        )
 
 
 class LocalMarket:

@@ -19,6 +19,10 @@ class GoodHistorySnapshot:
     demand: float
     price: float
     price_multiplier: float
+    traded_quantity: float
+    traded_value: float
+    supply_value: float
+    demand_value: float
     buyer_fulfillment: float
     seller_fulfillment: float
 
@@ -29,8 +33,14 @@ class BuildingHistorySnapshot:
 
     building: str
     level: int
+    target_operating_levels: float
+    operating_levels: float
     staffing_ratio: float
     throughput: float
+    underused_weeks: int
+    unprofitable_weeks: int
+    input_fulfillment: float
+    sell_through: float
     employees: float
     revenue: float
     input_cost: float
@@ -115,6 +125,10 @@ class SimulationHistory:
                     demand=world.market[good].demand,
                     price=world.market[good].price,
                     price_multiplier=world.market[good].price_multiplier,
+                    traded_quantity=world.market[good].traded_quantity,
+                    traded_value=world.market[good].traded_value,
+                    supply_value=world.market[good].supply_value,
+                    demand_value=world.market[good].demand_value,
                     buyer_fulfillment=world.market[good].buyer_fulfillment,
                     seller_fulfillment=world.market[good].seller_fulfillment,
                 )
@@ -124,8 +138,14 @@ class SimulationHistory:
                 building.key: BuildingHistorySnapshot(
                     building=building.key,
                     level=building.level,
+                    target_operating_levels=building.target_operating_levels or 0.0,
+                    operating_levels=building.operating_levels,
                     staffing_ratio=building.staffing_ratio,
                     throughput=building.last_throughput,
+                    underused_weeks=building.underused_weeks,
+                    unprofitable_weeks=building.unprofitable_weeks,
+                    input_fulfillment=building.last_input_fulfillment,
+                    sell_through=building.last_sell_through,
                     employees=sum(building.employees.values()),
                     revenue=building.last_revenue,
                     input_cost=building.last_input_cost,
@@ -189,6 +209,16 @@ class SimulationHistory:
         """Return building levels over time for a building key."""
 
         return [point.building_levels.get(building_key, 0) for point in self.points]
+
+    def building_operating_series(self, building_key: str) -> list[float]:
+        """Return operating levels over time for a building key."""
+
+        return [
+            point.buildings[building_key].operating_levels
+            if building_key in point.buildings
+            else 0.0
+            for point in self.points
+        ]
 
 
 def average_standard_of_living(simulator: Simulator) -> float:

@@ -13,6 +13,7 @@ matplotlib.use("Agg")
 
 from matplotlib import pyplot as plt  # noqa: E402
 
+from econsimulator.goods import goods_in_display_order  # noqa: E402
 from econsimulator.history import SimulationHistory  # noqa: E402
 
 
@@ -50,6 +51,24 @@ def write_sample_charts(
         x_values=weeks,
         history=history,
         building_keys=building_keys,
+    )
+    _write_goods_series_chart(
+        output_dir=output_dir,
+        stem="goods_traded_quantity_vs_time",
+        title="Goods Traded Quantity",
+        x_values=weeks,
+        history=history,
+        y_label="Quantity",
+        field_name="traded_quantity",
+    )
+    _write_goods_series_chart(
+        output_dir=output_dir,
+        stem="goods_traded_value_vs_time",
+        title="Goods Traded Value",
+        x_values=weeks,
+        history=history,
+        y_label="Value",
+        field_name="traded_value",
     )
 
 
@@ -89,6 +108,29 @@ def _write_building_levels_chart(
     _save(fig, output_dir / stem)
 
 
+def _write_goods_series_chart(
+    output_dir: Path,
+    stem: str,
+    title: str,
+    x_values: list[float],
+    history: SimulationHistory,
+    y_label: str,
+    field_name: str,
+) -> None:
+    fig, ax = plt.subplots(figsize=(12.5, 7), layout="constrained")
+    for good in goods_in_display_order():
+        values = [
+            getattr(point.goods[good.value], field_name)
+            if good.value in point.goods
+            else 0.0
+            for point in history.points
+        ]
+        ax.plot(x_values, values, linewidth=2.0, label=good.value)
+    _style_axes(ax, title=title, y_label=y_label)
+    ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=False)
+    _save(fig, output_dir / stem)
+
+
 def _style_axes(ax, title: str, y_label: str) -> None:
     ax.set_title(title, fontsize=16, fontweight="bold", pad=12)
     ax.set_xlabel("Week")
@@ -101,5 +143,13 @@ def _style_axes(ax, title: str, y_label: str) -> None:
 
 def _save(fig, path_without_suffix: Path) -> None:
     for suffix in (".svg", ".png"):
-        fig.savefig(path_without_suffix.with_suffix(suffix), dpi=160)
+        path = path_without_suffix.with_suffix(suffix)
+        fig.savefig(path, dpi=160)
+        if suffix == ".svg":
+            _strip_trailing_whitespace(path)
     plt.close(fig)
+
+
+def _strip_trailing_whitespace(path: Path) -> None:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(line.rstrip() for line in lines) + "\n", encoding="utf-8")

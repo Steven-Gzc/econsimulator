@@ -5,16 +5,16 @@ CSV export lives in [`history_export.py`](../../src/econsimulator/history_export
 
 ## History Strategy
 
-[`SimulationHistory`](../../src/econsimulator/history.py#L81) stores a list of
-[`HistoryPoint`](../../src/econsimulator/history.py#L60) values.
+[`SimulationHistory`](../../src/econsimulator/history.py) stores a list of
+[`HistoryPoint`](../../src/econsimulator/history.py) values.
 
-Call [`SimulationHistory.record()`](../../src/econsimulator/history.py#L87) to
+Call [`SimulationHistory.record()`](../../src/econsimulator/history.py) to
 snapshot the current simulator state. The sample runner records once at week
 `0`, then once after each simulated week.
 
 ## Summary Snapshot Formulas
 
-[`HistoryPoint`](../../src/econsimulator/history.py#L60) stores:
+[`HistoryPoint`](../../src/econsimulator/history.py) stores:
 
 - `week`
 - `average_sol`
@@ -32,7 +32,8 @@ snapshot the current simulator state. The sample runner records once at week
 - `buildings`
 - `pops`
 
-`average_sol` uses [`average_standard_of_living()`](../../src/econsimulator/history.py#L180):
+`average_sol` uses
+[`average_standard_of_living()`](../../src/econsimulator/history.py):
 
 ```text
 if total_population <= 0:
@@ -44,36 +45,54 @@ else:
 ```
 
 Scalar fields are copied from
-[`Simulator.last_stats`](../../src/econsimulator/simulator.py#L30) and
-[`WorldState`](../../src/econsimulator/world.py#L112).
+[`Simulator.last_stats`](../../src/econsimulator/simulator.py) and
+[`WorldState`](../../src/econsimulator/world.py).
 
 ## Goods Snapshot
 
-[`GoodHistorySnapshot`](../../src/econsimulator/history.py#L13) stores one row
-per good:
+[`GoodHistorySnapshot`](../../src/econsimulator/history.py) stores one row per
+good:
 
 - `good`
 - `supply`
 - `demand`
 - `price`
 - `price_multiplier`
+- `traded_quantity`
+- `traded_value`
+- `supply_value`
+- `demand_value`
 - `buyer_fulfillment`
 - `seller_fulfillment`
 
-The snapshot reads from [`GoodMarketState`](../../src/econsimulator/market.py#L21)
-in [`SimulationHistory.record()`](../../src/econsimulator/history.py#L107).
+The value formulas mirror
+[`GoodMarketState`](../../src/econsimulator/market.py):
 
-Goods ordering follows [`goods_in_display_order()`](../../src/econsimulator/goods.py#L35).
+```text
+traded_quantity = min(supply, demand)
+traded_value = traded_quantity * price
+supply_value = supply * price
+demand_value = demand * price
+```
+
+Goods ordering follows
+[`goods_in_display_order()`](../../src/econsimulator/goods.py).
 
 ## Building Snapshot
 
-[`BuildingHistorySnapshot`](../../src/econsimulator/history.py#L26) stores one
-row per building:
+[`BuildingHistorySnapshot`](../../src/econsimulator/history.py) stores one row
+per building:
 
 - `building`
 - `level`
+- `target_operating_levels`
+- `operating_levels`
 - `staffing_ratio`
 - `throughput`
+- `underused_weeks`
+- `unprofitable_weeks`
+- `input_fulfillment`
+- `sell_through`
 - `employees`
 - `revenue`
 - `input_cost`
@@ -89,12 +108,12 @@ employees = sum(building.employees.values())
 ```
 
 All other values are copied from building properties and last-week accounting
-fields in [`Building`](../../src/econsimulator/buildings.py#L41).
+fields in [`Building`](../../src/econsimulator/buildings.py).
 
 ## Pop Snapshot
 
-[`PopHistorySnapshot`](../../src/econsimulator/history.py#L43) stores one row
-per profession:
+[`PopHistorySnapshot`](../../src/econsimulator/history.py) stores one row per
+profession:
 
 - `profession`
 - `size`
@@ -112,34 +131,33 @@ per profession:
 - `consumption`
 - `consumption_spending`
 
-`income` is [`PopGroup.weekly_income`](../../src/econsimulator/pops.py#L73):
+`income` is [`PopGroup.weekly_income`](../../src/econsimulator/pops.py):
 
 ```text
 income = weekly_wages + weekly_dividends
 ```
 
 `utility_index` is the raw Cobb-Douglas score calculated by
-[`PopGroup.calculate_utility_index()`](../../src/econsimulator/pops.py#L183).
+[`PopGroup.calculate_utility_index()`](../../src/econsimulator/pops.py).
 `standard_of_living` scales that utility with
-[`SOL_BASE`](../../src/econsimulator/pops.py#L53). `last_income`,
-`consumption`, and `consumption_spending` are the memory used by
-[`PopGroup.plan_consumption()`](../../src/econsimulator/pops.py#L122) in the
-next week.
+[`SOL_BASE`](../../src/econsimulator/pops.py). `last_income`, `consumption`,
+and `consumption_spending` are the memory used by
+[`PopGroup.plan_consumption()`](../../src/econsimulator/pops.py) in the next
+week.
 
 Profession ordering is determined by
-[`_profession_order()`](../../src/econsimulator/history.py#L193), which follows
-the [`Profession`](../../src/econsimulator/pops.py#L11) enum order.
+[`_profession_order()`](../../src/econsimulator/history.py), which follows the
+[`Profession`](../../src/econsimulator/pops.py) enum order.
 
 ## Series Helpers
 
-[`SimulationHistory.weeks()`](../../src/econsimulator/history.py#L158):
+[`SimulationHistory.weeks()`](../../src/econsimulator/history.py):
 
 ```text
 weeks = [point.week for point in points]
 ```
 
-[`SimulationHistory.series()`](../../src/econsimulator/history.py#L163)
-supports:
+[`SimulationHistory.series()`](../../src/econsimulator/history.py) supports:
 
 ```text
 "average_sol" -> [point.average_sol]
@@ -147,19 +165,26 @@ supports:
 "investment_pool" -> [point.investment_pool]
 ```
 
-[`SimulationHistory.building_series()`](../../src/econsimulator/history.py#L174):
+[`SimulationHistory.building_series()`](../../src/econsimulator/history.py):
 
 ```text
 building_series =
     [point.building_levels.get(building_key, 0) for point in points]
 ```
 
-These helpers are used by the chart writer.
+[`SimulationHistory.building_operating_series()`](../../src/econsimulator/history.py):
+
+```text
+building_operating_series =
+    [point.buildings[building_key].operating_levels if present else 0]
+```
+
+These helpers are used by the chart writers and ad hoc analysis scripts.
 
 ## CSV Export Strategy
 
-[`write_history_exports()`](../../src/econsimulator/history_export.py#L11)
-writes four separate CSV files:
+[`write_history_exports()`](../../src/econsimulator/history_export.py) writes
+four separate CSV files:
 
 - `history_summary.csv`
 - `history_goods.csv`
@@ -173,55 +198,71 @@ if output_dir / "history.csv" exists:
     unlink it
 ```
 
-That cleanup is in [`write_history_exports()`](../../src/econsimulator/history_export.py#L26).
-
 ## CSV Formatting Formula
 
-[`_fmt()`](../../src/econsimulator/history_export.py#L178) formats floats:
+[`_fmt()`](../../src/econsimulator/history_export.py) formats floats:
 
 ```text
 formatted = f"{value:.6f}"
 ```
 
-Integers such as `week` and `completed_projects` are written without `_fmt()`.
+Integers such as `week`, `completed_projects`, `underused_weeks`, and
+`unprofitable_weeks` are written without `_fmt()`.
 
 ## CSV Columns
 
-`history_summary.csv` columns are defined in
-[`_write_summary()`](../../src/econsimulator/history_export.py#L33).
+`history_summary.csv` columns:
 
-`history_goods.csv` columns are defined in
-[`_write_goods()`](../../src/econsimulator/history_export.py#L69).
+```text
+week, average_sol, gdp, wages, dividends, profits,
+construction_spending, completed_projects, investment_pool,
+construction_queue, total_population
+```
 
-`history_buildings.csv` columns are defined in
-[`_write_buildings()`](../../src/econsimulator/history_export.py#L100).
+`history_goods.csv` columns:
 
-`history_pops.csv` columns are defined in
-[`_write_pops()`](../../src/econsimulator/history_export.py#L139).
+```text
+week, good, supply, demand, price, price_multiplier,
+traded_quantity, traded_value, supply_value, demand_value,
+buyer_fulfillment, seller_fulfillment
+```
 
-`history_pops.csv` expands consumption memory into one column per market good:
+`history_buildings.csv` columns:
+
+```text
+week, building, level, target_operating_levels, operating_levels,
+staffing_ratio, throughput, underused_weeks, unprofitable_weeks,
+input_fulfillment, sell_through, employees, revenue, input_cost,
+wage_bill, profit, dividends, cash_reserve
+```
+
+`history_pops.csv` columns include the pop accounting fields plus one
+consumption and spending column per good:
 
 ```text
 consumption_grain
 consumption_fruit
 consumption_cotton
-consumption_wood
-consumption_iron
-consumption_coal
-consumption_tools
 ...
 spending_grain
 spending_fruit
 spending_cotton
-spending_wood
-spending_iron
-spending_coal
-spending_tools
 ...
 ```
 
 The ordered good list follows
-[`goods_in_display_order()`](../../src/econsimulator/goods.py#L35). The current
-pop utility model only plans and records positive quantities for goods in
-[`UTILITY_WEIGHTS`](../../src/econsimulator/pops.py#L45), so columns for raw
+[`goods_in_display_order()`](../../src/econsimulator/goods.py). The current pop
+utility model only plans and records positive quantities for goods in
+[`UTILITY_WEIGHTS`](../../src/econsimulator/pops.py), so columns for raw
 materials are usually zero in pop rows.
+
+## Standard Charts
+
+[`write_sample_charts()`](../../src/econsimulator/matplotlib_charts.py) writes
+PNG and SVG files for:
+
+- `average_sol_vs_time`
+- `gdp_vs_time`
+- `building_levels_vs_time`
+- `goods_traded_quantity_vs_time`
+- `goods_traded_value_vs_time`

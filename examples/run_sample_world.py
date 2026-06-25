@@ -91,6 +91,10 @@ def print_run_summary(
     print(f"- {output_dir / 'gdp_vs_time.png'}")
     print(f"- {output_dir / 'building_levels_vs_time.svg'}")
     print(f"- {output_dir / 'building_levels_vs_time.png'}")
+    print(f"- {output_dir / 'goods_traded_quantity_vs_time.svg'}")
+    print(f"- {output_dir / 'goods_traded_quantity_vs_time.png'}")
+    print(f"- {output_dir / 'goods_traded_value_vs_time.svg'}")
+    print(f"- {output_dir / 'goods_traded_value_vs_time.png'}")
     for path in csv_paths:
         print(f"- {path}")
     if saved_world_path:
