@@ -1,22 +1,157 @@
 # EconSimulator
 
-EconSimulator is a tiny Python prototype of the core loop behind a one-state
-political economy game:
+EconSimulator is a tiny simulation of a closed economy with no public sector, inspired by Victoria 3:
 
 ```text
 pops need goods -> buildings produce goods -> local prices move ->
 wages/dividends change -> pops consume -> private construction expands supply
 ```
 
-It is intentionally small. It has one closed market, one state, fixed
-technology, one production method per building, no companies, no infrastructure,
-no migration, no race/culture, and no education requirements.
+It is intentionally small. It has one closed market, one state, fixed technology, one production method per building, no companies, no infrastructure, no migration, no race/culture, and no education requirements.
+
+This mini project (partially) simulates the effect of reinvestment on the development of an economy (See Sample_4 512 weeks run). It also shows that when standard of living and GDP become bounded, the output of a developed economy is eventually determined by the current technology: with fixed production methods and no new technical frontier, reinvestment can expand capacity only until labor, resources, and production recipes stop offering meaningful growth. 
+
+
+## Equi-Utility Consumption Method
+
+The simulator uses a small equi-utility idea for pop consumption. Instead of
+letting cash directly raise standard of living, each pop group evaluates a
+consumer basket of `grain`, `clothes`, `furniture`, and `services`. A reference
+need is calculated for each good from pop size and profession. Actual
+consumption is then normalized against that reference need, and utility is
+computed with a Cobb-Douglas-style product:
+
+```text
+utility_index =
+    product(normalized_consumption[good] ** utility_weight[good])
+```
+
+Standard of living is a scaled version of this utility:
+
+```text
+standard_of_living = max(1, SOL_BASE * utility_index)
+```
+
+For demand planning, pops look at last week's income, last week's consumption,
+last week's spending shares, and current market prices. They estimate marginal
+utility per dollar for each consumer good, then move partway from the old
+spending pattern toward the goods with better marginal utility per dollar. This
+is not a full household optimization solver, but it makes consumption adjust
+gradually along the utility surface instead of following a fixed needs table.
+
+See the detailed formulas in
+[Pops, Labor, Demand, Utility, and SoL](docs/wiki/pops-labor-needs-sol.md).
+
+## Future Improvement: Free Market, Production Strategy, Supply Chain
+
+
+## Goods Supply Chain
+
+The current economy has one fixed production method per building:
+
+```mermaid
+flowchart LR
+    grain_farm["grain_farm"] --> grain["grain"]
+    fruit_plantation["fruit_plantation"] --> fruit["fruit"]
+    cotton_plantation["cotton_plantation"] --> cotton["cotton"]
+    logging_camp["logging_camp"] --> wood["wood"]
+    iron_mine["iron_mine"] --> iron["iron"]
+    coal_mine["coal_mine"] --> coal["coal"]
+    wood --> tool_workshop["tool_workshop"]
+    iron --> tool_workshop
+    coal --> tool_workshop
+    tool_workshop --> tools["tools"]
+    cotton --> textile_mill["textile_mill"]
+    coal --> textile_mill
+    tools --> textile_mill
+    textile_mill --> clothes["clothes"]
+    wood --> furniture_workshop["furniture_workshop"]
+    tools --> furniture_workshop
+    furniture_workshop --> furniture["furniture"]
+    service_center["service_center"] --> services["services"]
+    wood --> construction["construction"]
+    tools --> construction
+    grain --> pops["pops"]
+    clothes --> pops
+    furniture --> pops
+    services --> pops
+```
+
+Per-level recipes:
+
+| Building | Inputs | Outputs |
+| --- | --- | --- |
+| `grain_farm` | none | `90 grain` |
+| `fruit_plantation` | none | `65 fruit` |
+| `cotton_plantation` | none | `70 cotton` |
+| `logging_camp` | none | `75 wood` |
+| `iron_mine` | `5 tools` | `65 iron` |
+| `coal_mine` | `4 tools` | `60 coal` |
+| `tool_workshop` | `20 wood`, `15 iron`, `6 coal` | `38 tools` |
+| `textile_mill` | `45 cotton`, `5 tools`, `5 coal` | `75 clothes` |
+| `furniture_workshop` | `35 wood`, `5 tools` | `45 furniture` |
+| `service_center` | none | `80 services` |
+
+Construction consumes `wood` and `tools`. Pop utility currently consumes
+`grain`, `clothes`, `furniture`, and `services`.
+
+## Sample4 512-Week Run
+
+This run starts from `sample4.txt`, advances 512 weeks, and writes outputs to
+`outputs/sample4_512`:
+
+```zsh
+python examples/run_sample_world.py sample4.txt --weeks 512 --output-dir outputs/sample4_512
+```
+
+At the final recorded week, `518`, average SoL is `8.81`, weekly GDP is
+`90,289`, and the construction queue is empty. The building levels have largely
+settled around the fixed land, labor, and recipe constraints.
+
+![Average SoL vs time for sample4_512](outputs/sample4_512/average_sol_vs_time.png)
+
+![Building levels vs time for sample4_512](outputs/sample4_512/building_levels_vs_time.png)
+
+## Project Layout
+
+```text
+src/econsimulator/
+  goods.py       Goods and base prices
+  market.py      Closed local market and price resolution
+  pops.py        Professions, labor mobility, needs, wages, dividends
+  buildings.py   Building types, fixed production methods, accounting
+  world.py       World generator, laws, resources, construction queue
+  simulator.py   Weekly runtime
+  reports.py     CLI report formatting
+  cli.py         Interactive control board
+  history.py     Time series collection
+  history_export.py
+                 Detailed CSV history exports
+  matplotlib_charts.py
+                 Matplotlib graph writer
+  world_config.py
+                 Text world config loader
+  world_save.py  Text world save writer
+  charts.py      Legacy no-dependency SVG graph writer
+econsim.py       No-install runner
+sample1.txt      Deterministic sample world setup
+sample2.txt      Warm-start sample saved from sample1 at week 4
+sample3.txt      Sample2 copy with doubled pop groups
+sample4.txt      Sample3 advanced by 2 weeks
+examples/
+  run_sample_world.py
+docs/
+  API.md         Public runner/config/history APIs
+  MECHANICS.md   Mechanics wiki index
+  wiki/          Detailed mechanics pages
+tests/
+  test_simulation.py
+```
+
 
 ## Setup
 
 ```zsh
-cd /Users/steven/Documents/Develop/econsimulator
-source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
@@ -107,40 +242,4 @@ history_summary.csv
 history_goods.csv
 history_buildings.csv
 history_pops.csv
-```
-
-## Project Layout
-
-```text
-src/econsimulator/
-  goods.py       Goods and base prices
-  market.py      Closed local market and price resolution
-  pops.py        Professions, labor mobility, needs, wages, dividends
-  buildings.py   Building types, fixed production methods, accounting
-  world.py       World generator, laws, resources, construction queue
-  simulator.py   Weekly runtime
-  reports.py     CLI report formatting
-  cli.py         Interactive control board
-  history.py     Time series collection
-  history_export.py
-                 Detailed CSV history exports
-  matplotlib_charts.py
-                 Matplotlib graph writer
-  world_config.py
-                 Text world config loader
-  world_save.py  Text world save writer
-  charts.py      Legacy no-dependency SVG graph writer
-econsim.py       No-install runner
-sample1.txt      Deterministic sample world setup
-sample2.txt      Warm-start sample saved from sample1 at week 4
-sample3.txt      Sample2 copy with doubled pop groups
-sample4.txt      Sample3 advanced by 2 weeks
-examples/
-  run_sample_world.py
-docs/
-  API.md         Public runner/config/history APIs
-  MECHANICS.md   Mechanics wiki index
-  wiki/          Detailed mechanics pages
-tests/
-  test_simulation.py
 ```
