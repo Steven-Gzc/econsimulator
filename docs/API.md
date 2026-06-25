@@ -3,18 +3,18 @@
 This document tracks the project-facing APIs that are useful outside the core
 runtime.
 
-## Sample World Config
+## Simulator World Files
 
-Load a TOML-formatted `.txt` sample world:
+Load a TOML-formatted `.txt` sample world through the simulator runtime:
 
 ```python
 from pathlib import Path
 
-from econsimulator.world_config import load_sample_world
+from econsimulator.simulator import Simulator
 
-loaded = load_sample_world(Path("sample1.txt"))
-world = loaded.world
-chart_building_keys = loaded.chart_building_keys
+simulator = Simulator.from_world_file(Path("sample1.txt"))
+world = simulator.world
+chart_building_keys = simulator.chart_building_keys
 ```
 
 Supported sample config sections:
@@ -83,10 +83,11 @@ Save a running economy to the editable sample-world format:
 ```python
 from pathlib import Path
 
-from econsimulator.world_save import save_sample_world
+from econsimulator.simulator import Simulator
 
-save_sample_world(
-    world,
+simulator = Simulator.from_world_file(Path("sample1.txt"))
+simulator.step(4)
+simulator.save_world(
     Path("sample2.txt"),
     description="Saved after week 4.",
     chart_building_keys=["grain_farm", "service_center"],
@@ -176,8 +177,15 @@ step 12
 save sample2.txt
 ```
 
+Useful load commands:
+
+```text
+load sample2.txt
+step 12
+```
+
 Non-interactive save:
 
 ```zsh
-python econsim.py --weeks 4 --save-world sample2.txt --no-interactive
+python econsim.py --world sample1.txt --weeks 4 --save-world sample2.txt --no-interactive
 ```

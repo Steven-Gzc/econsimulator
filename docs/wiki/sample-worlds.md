@@ -42,11 +42,11 @@ save outputs/manual_state.txt
 [`main()`](../../examples/run_sample_world.py#L25):
 
 1. Parse `world_file`, `--weeks`, `--output-dir`, and optional `--save-world`.
-2. Load the sample world with [`load_sample_world()`](../../src/econsimulator/world_config.py#L27).
-3. Create a [`Simulator`](../../src/econsimulator/simulator.py#L25).
+2. Load the sample world with [`Simulator.from_world_file()`](../../src/econsimulator/simulator.py).
+3. Reuse the loaded [`Simulator`](../../src/econsimulator/simulator.py).
 4. Run and record history with [`run_history()`](../../examples/run_sample_world.py#L43).
 5. Write CSV files and charts with [`write_outputs()`](../../examples/run_sample_world.py#L57).
-6. Save a world file with [`save_sample_world()`](../../src/econsimulator/world_save.py#L12) when requested.
+6. Save a world file with [`Simulator.save_world()`](../../src/econsimulator/simulator.py) when requested.
 7. Print generated artifact paths with [`print_run_summary()`](../../examples/run_sample_world.py#L70).
 
 ## Run History Formula
@@ -189,7 +189,7 @@ adaptive consumption behavior without beginning from an empty memory state.
 
 ## Sample3 Setup
 
-[`sample3.txt`](../../sample3.txt) copies [`sample2.txt`](../../sample2.txt)
+`sample3.txt` copies [`sample2.txt`](../../sample2.txt)
 and doubles each pop group's aggregate size, cash, last income, consumption
 memory, and spending memory. Buildings, land, deposits, prices, and the
 construction queue are unchanged from `sample2`, so it starts with the same
@@ -197,7 +197,7 @@ industrial base under twice the population pressure.
 
 ## Sample4 Setup
 
-[`sample4.txt`](../../sample4.txt) is [`sample3.txt`](../../sample3.txt)
+[`sample4.txt`](../../sample4.txt) is `sample3.txt`
 advanced by 2 simulated weeks and saved with:
 
 ```zsh

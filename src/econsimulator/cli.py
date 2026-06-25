@@ -11,7 +11,6 @@ from econsimulator import reports
 from econsimulator.buildings import BUILDING_TYPES
 from econsimulator.simulator import Simulator
 from econsimulator.world import WorldGenerator
-from econsimulator.world_save import save_sample_world
 
 
 HELP = """
@@ -26,6 +25,7 @@ Commands:
   build <key> [levels]    Queue private construction
   step [weeks]            Advance the simulation
   auto on|off             Toggle laissez-faire auto investment
+  load <path>             Load a TXT world file into the runtime
   save <path>             Save current economy as a TXT world file
   help                    Show this help
   quit                    Exit
@@ -37,19 +37,23 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description="Run a tiny closed-market economy simulator.")
     parser.add_argument("--seed", type=int, default=7, help="world generation seed")
+    parser.add_argument("--world", type=Path, help="load a TXT world file instead of generating a default world")
     parser.add_argument("--weeks", type=int, default=0, help="run this many weeks and print reports")
     parser.add_argument("--no-interactive", action="store_true", help="print summary and exit")
     parser.add_argument("--save-world", type=Path, help="save the final economy to a TXT world file")
     args = parser.parse_args(argv)
 
-    simulator = Simulator(WorldGenerator.default(seed=args.seed))
+    simulator = (
+        Simulator.from_world_file(args.world)
+        if args.world
+        else Simulator(WorldGenerator.default(seed=args.seed))
+    )
     if args.weeks:
         simulator.step(args.weeks)
     if args.save_world:
-        save_sample_world(
-            simulator.world,
+        simulator.save_world(
             args.save_world,
-            description=f"Saved from CLI world seed {args.seed} at week {simulator.world.week}.",
+            description=_save_description(simulator, args.seed),
         )
         print(f"saved world to {args.save_world}")
     if args.weeks or args.no_interactive:
@@ -118,6 +122,8 @@ def handle_command(simulator: Simulator, raw: str) -> bool:
         print(reports.summary(simulator))
     elif command == "auto":
         _handle_auto(simulator, args)
+    elif command == "load":
+        _handle_load(simulator, args)
     elif command == "save":
         _handle_save(simulator, args)
     else:
@@ -147,14 +153,29 @@ def _handle_auto(simulator: Simulator, args: list[str]) -> None:
     print(f"auto private investment: {args[0]}")
 
 
+def _handle_load(simulator: Simulator, args: list[str]) -> None:
+    if not args:
+        print("usage: load <path>")
+        return
+    path = Path(args[0])
+    simulator.load_world(path)
+    print(f"loaded world from {path}")
+    print(reports.summary(simulator))
+
+
 def _handle_save(simulator: Simulator, args: list[str]) -> None:
     if not args:
         print("usage: save <path>")
         return
     path = Path(args[0])
-    save_sample_world(
-        simulator.world,
+    simulator.save_world(
         path,
         description=f"Saved from interactive CLI at week {simulator.world.week}.",
     )
     print(f"saved world to {path}")
+
+
+def _save_description(simulator: Simulator, seed: int) -> str:
+    if simulator.source_path:
+        return f"Saved from {simulator.source_path.name} at week {simulator.world.week}."
+    return f"Saved from CLI world seed {seed} at week {simulator.world.week}."

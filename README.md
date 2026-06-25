@@ -122,7 +122,7 @@ src/econsimulator/
   pops.py        Professions, labor mobility, needs, wages, dividends
   buildings.py   Building types, fixed production methods, accounting
   world.py       World generator, laws, resources, construction queue
-  simulator.py   Weekly runtime
+  simulator.py   Weekly runtime plus TXT world load/save
   reports.py     CLI report formatting
   cli.py         Interactive control board
   history.py     Time series collection
@@ -130,9 +130,6 @@ src/econsimulator/
                  Detailed CSV history exports
   matplotlib_charts.py
                  Matplotlib graph writer
-  world_config.py
-                 Text world config loader
-  world_save.py  Text world save writer
   charts.py      Legacy no-dependency SVG graph writer
 econsim.py       No-install runner
 sample1.txt      Deterministic sample world setup
@@ -172,6 +169,12 @@ Run a quick non-interactive simulation:
 python econsim.py --weeks 12 --no-interactive
 ```
 
+Run from a saved world file:
+
+```zsh
+python econsim.py --world sample4.txt --weeks 128 --no-interactive
+```
+
 You can also run the package module directly:
 
 ```zsh
@@ -194,6 +197,7 @@ catalog                 Show buildable building types
 build <key> [levels]    Queue private construction
 step [weeks]            Advance the simulation
 auto on|off             Toggle laissez-faire auto investment
+load <path>             Load a TXT world file into the runtime
 save <path>             Save the current economy as a TXT world file
 help                    Show help
 quit                    Exit
